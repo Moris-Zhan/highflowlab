@@ -17,6 +17,7 @@
     GET  /api/beats/<id>            → the beat file
     GET  /api/beats/<id>/bpm        → {"bpm", "note"} | {"error"}          (tempo found from the audio)
     PUT  /api/beats/<id>?name=<f>   raw audio → {"ok": true}
+    POST /api/youtube               {"url"} → the video's audio (m4a, name in X-Name) | 400 {"error"}   (tools/youtube.py)
     GET  /api/agent                 → {"available", "backends": [{key, label, vendor, ok, models, default}],
                                        "room": {id, name, members}, "convs": [saved conversations]}
     POST /api/agent                 {"backend", "model", "grid", "message", "lyrics", "selection",
@@ -57,6 +58,7 @@ import runner  # noqa: E402
 import stems  # noqa: E402
 import room_bridge  # noqa: E402
 import songs  # noqa: E402
+import youtube  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIENT_LOG = ROOT / "data" / "client-log.jsonl"
@@ -361,6 +363,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_json(200, songs.rename(parts[2], str(body.get("title") or "")))
             except (ValueError, OSError) as error:
                 self.send_json(400, {"error": str(error)})
+            return
+        if parts == ["api", "youtube"]:
+            try:
+                name, data = youtube.audio(str(body.get("url") or ""))
+            except ValueError as error:
+                self.send_json(400, {"error": str(error)})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/mp4")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Name", quote(name))
+            self.end_headers()
+            self.wfile.write(data)
             return
         if parts == ["api", "songs"]:
             if not isinstance(body.get("song"), dict):

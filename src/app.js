@@ -1113,6 +1113,38 @@ async function takeFile(file, fresh = true) {
 
 $('#beat-file').addEventListener('change', (e) => takeFile(e.target.files[0]));
 $('#beat-pick').addEventListener('click', () => $('#beat-file').click());
+
+// a YouTube video's audio as the beat: the server fetches it, then it goes in like a chosen file
+const ytForm = $('#yt-form');
+$('#yt-pick').addEventListener('click', () => {
+  ytForm.hidden = !ytForm.hidden;
+  if (!ytForm.hidden) $('#yt-url').focus();
+});
+$('#yt-url').addEventListener('keydown', (e) => { if (e.key === 'Escape') ytForm.hidden = true; });
+ytForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = $('#yt-url').value.trim();
+  if (!url) return;
+  $('#yt-go').disabled = true;
+  toast('從 YouTube 抓聲音…');
+  try {
+    const r = await fetch('/api/youtube', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ url }) });
+    if (!r.ok) {
+      const out = await r.json().catch(() => ({}));
+      toast(`抓不到（${out.error || r.status}）`);
+      return;
+    }
+    const name = decodeURIComponent(r.headers.get('X-Name') || 'youtube.m4a');
+    await takeFile(new File([await r.blob()], name, { type: 'audio/mp4' }));
+    $('#yt-url').value = '';
+    ytForm.hidden = true;
+  } catch {
+    toast('抓不到（伺服器沒回應）');
+  } finally {
+    $('#yt-go').disabled = false;
+  }
+});
 const drop = $('#track');
 drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));

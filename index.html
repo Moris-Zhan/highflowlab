@@ -95,6 +95,11 @@
     <div class="track-head">
       <div class="track-file">
         <button type="button" class="btn" id="beat-pick">選音檔</button>
+        <button type="button" class="btn" id="yt-pick" title="貼上 YouTube 連結，把影片的聲音當 beat">YouTube</button>
+        <form id="yt-form" class="yt-form" hidden>
+          <input type="url" id="yt-url" class="yt-url" placeholder="貼上 YouTube 連結" autocomplete="off" spellcheck="false" aria-label="YouTube 連結">
+          <button type="submit" class="btn small" id="yt-go">載入</button>
+        </form>
         <span id="beat-name" class="beat-name">把音檔拖進來，或按左邊選檔案</span>
         <span id="beat-len" class="beat-len"></span>
         <input type="file" id="beat-file" accept="audio/*" hidden>
