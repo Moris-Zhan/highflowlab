@@ -1082,13 +1082,14 @@ $('#beat-vol').addEventListener('input', (e) => { transport.setLevels(transport.
 
 // ---------- beat file ----------
 
-async function takeFile(file, fresh = true) {
-  if (!file) return;
+// tempoKnown: the song's tempo already came with the file (subtitles laid on it), so the name is not read for one
+async function takeFile(file, fresh = true, tempoKnown = false) {
+  if (!file) return false;
   toast(`讀取 ${file.name}…`);
   try {
     const buf = await transport.decode(await file.arrayBuffer());
     if (fresh) {
-      const bpm = bpmFromName(file.name);
+      const bpm = tempoKnown ? song.bpm : bpmFromName(file.name);
       if (bpm && bpm !== song.bpm) { song.bpm = bpm; toast(`從檔名讀到 ${bpm} BPM`); }
       saveBeat(file.name, file);
       song.beat = file.name;
@@ -1106,16 +1107,33 @@ async function takeFile(file, fresh = true) {
     syncControls();
     changed();
     if (!fresh) { toast(`已載入上次的 beat：${file.name}`); checkStems(); }
+    return true;
   } catch (err) {
     toast(`這個檔案讀不了（${err.message || err}）`);
+    return false;
   }
 }
 
 $('#beat-file').addEventListener('change', (e) => takeFile(e.target.files[0]));
 $('#beat-pick').addEventListener('click', () => $('#beat-file').click());
 
-// a YouTube video's audio as the beat: the server fetches it, then it goes in like a chosen file
+// a YouTube video's audio as the beat: the server fetches it, then it goes in like a chosen file;
+// its subtitles, laid on the grid by the server, become the lyrics (asked first over lyrics already there)
 const ytForm = $('#yt-form');
+const hasLyrics = () => song.beats.some((b) => [b, ...(b.over || [])].some((v) => v.slots.some((s) => s && s.t)));
+
+async function takeLyrics(lyrics) {
+  if (hasLyrics()) {
+    const pick = await choiceBox('這支影片有字幕。要用字幕取代這首現在的歌詞嗎？（取代後可以 Ctrl+Z 還原）',
+      [{ key: 'keep', text: '只換 beat' }, { key: 'replace', text: '取代歌詞', primary: true }]);
+    if (pick !== 'replace') return false;
+  }
+  remember('lyrics');
+  song = normalizeSong({ ...song, bpm: lyrics.bpm, offset: lyrics.offset, startBar: lyrics.startBar,
+                         beats: lyrics.beats, markers: [], rests: [], cue: null });
+  return true;
+}
+
 $('#yt-pick').addEventListener('click', () => {
   ytForm.hidden = !ytForm.hidden;
   if (!ytForm.hidden) $('#yt-url').focus();
@@ -1135,8 +1153,12 @@ ytForm.addEventListener('submit', async (e) => {
       toast(`抓不到（${out.error || r.status}）`);
       return;
     }
-    const name = decodeURIComponent(r.headers.get('X-Name') || 'youtube.m4a');
-    await takeFile(new File([await r.blob()], name, { type: 'audio/mp4' }));
+    const out = await r.json();
+    const bytes = Uint8Array.from(atob(out.audio), (c) => c.charCodeAt(0));
+    const laid = out.lyrics ? await takeLyrics(out.lyrics) : false;
+    if (!(await takeFile(new File([bytes], out.name, { type: 'audio/mp4' }), true, laid))) return;
+    if (laid) toast(`已放上字幕當歌詞（${out.lyrics.how}，${fmt(out.lyrics.bpm)} BPM）`);
+    else if (out.note) toast(out.note);
     $('#yt-url').value = '';
     ytForm.hidden = true;
   } catch {

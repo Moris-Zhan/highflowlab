@@ -165,7 +165,7 @@ def load_audio(path: Path, sr: int):
     import numpy as np
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "a.f32"
-        subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(sr), "-f", "f32le", str(wav)],
+        subprocess.run([accounts.find_program("ffmpeg") or "ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(sr), "-f", "f32le", str(wav)],
                        check=True)
         return np.fromfile(wav, dtype="<f4")
 

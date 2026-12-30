@@ -17,7 +17,8 @@
     GET  /api/beats/<id>            → the beat file
     GET  /api/beats/<id>/bpm        → {"bpm", "note"} | {"error"}          (tempo found from the audio)
     PUT  /api/beats/<id>?name=<f>   raw audio → {"ok": true}
-    POST /api/youtube               {"url"} → the video's audio (m4a, name in X-Name) | 400 {"error"}   (tools/youtube.py)
+    POST /api/youtube               {"url"} → {"name", "audio" (base64 m4a), "lyrics"?, "note"?} | 400 {"error"}
+                                    (tools/youtube.py; lyrics: the subtitles on the grid {bpm, offset, startBar, beats, how})
     GET  /api/agent                 → {"available", "backends": [{key, label, vendor, ok, models, default}],
                                        "room": {id, name, members}, "convs": [saved conversations]}
     POST /api/agent                 {"backend", "model", "grid", "message", "lyrics", "selection",
@@ -366,16 +367,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if parts == ["api", "youtube"]:
             try:
-                name, data = youtube.audio(str(body.get("url") or ""))
+                self.send_json(200, youtube.fetch(str(body.get("url") or "")))
             except ValueError as error:
                 self.send_json(400, {"error": str(error)})
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/mp4")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("X-Name", quote(name))
-            self.end_headers()
-            self.wfile.write(data)
+            except Exception as error:  # anything else still answers, so the page can say what went wrong
+                self.log_error("youtube: %r", error)
+                self.send_json(500, {"error": f"{type(error).__name__}: {error}"})
             return
         if parts == ["api", "songs"]:
             if not isinstance(body.get("song"), dict):
