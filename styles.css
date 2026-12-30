@@ -235,7 +235,7 @@ input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 80px; }
 .beat-name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .track.loaded .beat-name { color: var(--text); font-weight: 500; }
 .beat-len { font-family: var(--mono); color: var(--muted); font-size: 13px; }
-.yt-form { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; max-width: 460px; }
+.yt-form { display: flex; align-items: center; gap: 6px; flex: none; width: min(380px, 60vw); }   /* the beat name gives way, not the box */
 .yt-form[hidden] { display: none; }
 .yt-url {
   flex: 1;
