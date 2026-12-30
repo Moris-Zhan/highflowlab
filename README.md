@@ -17,6 +17,9 @@ and the grid lights up as it plays, so the same page is your notebook and your k
 - Type syllables per beat: Han characters count one each, Latin words one each
   (split with `-`, e.g. `Ex-plain`), bopomofo up to its tone mark is one, `_` is a rest
 - Metronome and your own beat on one clock; drag the waveform to set where beat 1 lands
+- A beat from YouTube: the YouTube button beside 選音檔 opens a box for a link; the video's audio
+  comes in like a chosen file, and its subtitles, when it has them, come in as the lyrics, laid on
+  the beat grid (see [A beat from a YouTube link](#a-beat-from-a-youtube-link))
 - Playback highlights the syllable you are hearing
 - While playing, a thin bar stays at the top: stop, where you are, and the section labels to jump to
 - Merge beats (J): pick beats next to each other in a bar and they become one cell, their slots spread
@@ -57,6 +60,9 @@ No build step. Serve the folder and open it:
 python3 tools/serve.py 8130
 # then open http://127.0.0.1:8130
 ```
+
+On Windows, `python3` may be the Microsoft Store shortcut rather than Python (it exits with
+nothing printed); run it with the launcher instead, e.g. `py -3.12 tools/serve.py 8130`.
 
 Each song is a file the server keeps: `<folder>/<name>.hfl.json`, its beat in
 `<folder>/beats/`. The page writes every change to the file and loads the file again when
@@ -133,7 +139,7 @@ install places (`~/.local/bin`, Homebrew, npm and bun global folders).
   wrote meanwhile). Run for real on Linux/WSL, both with and without bubblewrap; macOS and Windows
   have not been run on a real machine: their branches (Keychain logins, `;` account lists,
   `.venv\Scripts`, copying where links are not allowed) are covered by tests that pretend.
-- **Python virtual env** (YouTube import, tempo detection, rhyme baseline): `.venv/bin/...` on
+- **Python virtual env** (a beat from YouTube, YouTube import, tempo detection, rhyme baseline): `.venv/bin/...` on
   Linux/macOS, `.venv\Scripts\...exe` on Windows; the server and the import look in the right one.
 
 ## Stems: beat and vocals
@@ -157,6 +163,35 @@ audio is split once whatever the song is called.
   with a 執行 button and runs on this computer only when you press it (from this computer's own
   page: requests from other sites, or through another host name, are refused); the output goes back
   to the agent, which gives the next step.
+
+## A beat from a YouTube link
+
+The YouTube button beside 選音檔 opens a box: paste a link and press Enter (or 載入); Esc closes
+it. The server fetches the audio and the page takes it in just as it takes a chosen file: it is
+saved with the song, a "90 BPM" in the video title sets the tempo, and with none the tempo is
+listened for.
+
+- **The audio**: the m4a track YouTube already serves, so no converting. One video only (a
+  playlist link takes the video it points at), at most 15 minutes, no live streams, and only
+  youtube.com / youtu.be links. The file is named after the video.
+- **The subtitles, as lyrics**: when the video has them, they are laid on the grid the way
+  `tools/yt_import.py` lays them (hand-made subtitles before automatic ones, word timing when
+  there is any; tempo from the title or description, else from the audio; beat 1 from the
+  audio). A song with no lyrics yet takes them straight away; over lyrics already there the
+  page asks first (只換 beat or 取代歌詞), and Ctrl+Z puts the old lyrics back. Section markers and
+  rest marks go with the old lyrics, since they point at its beats. When the tempo cannot be told
+  for sure, only the beat changes and the page says why.
+
+It needs, in the project's `.venv`:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install yt-dlp              # the audio
+.venv/bin/pip install librosa numpy       # the subtitles on the grid (and the page's BPM 偵測)
+```
+
+and `ffmpeg` on PATH for the subtitles. On Windows the programs are `.venv\Scripts\pip` and so
+on; `winget install Gyan.FFmpeg` puts ffmpeg on the user PATH (open a new window afterwards).
 
 ## Import a song from YouTube
 

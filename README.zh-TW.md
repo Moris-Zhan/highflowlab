@@ -16,6 +16,8 @@
 - 每拍打字：漢字一字算一個，英文一個單字算一個（用 `-` 拆開，例如 `Ex-plain`），
   注音到聲調記號為止算一個，`_` 是休止
 - 節拍器和你自己的 beat 走同一個時鐘；拖動波形設定第一拍落在哪裡
+- 從 YouTube 載入 beat：「選音檔」旁邊的 YouTube 鈕會打開一個貼連結的輸入框；影片的聲音會像選了檔案一樣
+  載進來，影片有字幕的話，字幕會排到拍子格上變成歌詞（見下面「[從 YouTube 連結載入 beat](#從-youtube-連結載入-beat)」）
 - 播放時，你正在聽的那個字會亮起來
 - 播放中頂端會留一條細列：停止、目前位置，以及可以點了跳過去的段落標籤
 - 合併拍子（J）：選同一小節裡相鄰的幾拍，它們變成一格，位置平均分散在這幾拍上
@@ -48,6 +50,9 @@
 python3 tools/serve.py 8130
 # then open http://127.0.0.1:8130
 ```
+
+在 Windows 上，`python3` 可能是 Microsoft Store 的捷徑而不是 Python（執行後什麼都不印就結束）；
+改用 Python 啟動器，例如 `py -3.12 tools/serve.py 8130`。
 
 每首歌是伺服器保管的一個檔案：`<資料夾>/<名稱>.hfl.json`，它的 beat 放在 `<資料夾>/beats/`。
 頁面上的每個改動都會寫進檔案；檔案被別的東西改了（編輯器、腳本、agent），頁面會重新載入，
@@ -112,7 +117,7 @@ Linux、WSL、macOS 和 Windows。需要 Python 3.10 以上（只用標準函式
   它更新過的登入和對話的 thread 會寫回你的帳號（如果這段時間另一個回合寫了更新的登入，就不會蓋掉）。
   Linux／WSL 有和沒有 bubblewrap 兩種都實際跑過；macOS 和 Windows 還沒在真的機器上跑過：
   它們的分支（鑰匙圈登入、用 `;` 的帳號清單、`.venv\Scripts`、不能建連結時改用複製）由模擬系統的測試涵蓋。
-- **Python 虛擬環境**（YouTube 匯入、偵測速度、押韻基準）：Linux/macOS 是 `.venv/bin/...`，
+- **Python 虛擬環境**（從 YouTube 載入 beat、YouTube 匯入、偵測速度、押韻基準）：Linux/macOS 是 `.venv/bin/...`，
   Windows 是 `.venv\Scripts\...exe`；伺服器和匯入程式會找對的那一個。
 
 ## 分軌：beat 和人聲
@@ -131,6 +136,29 @@ Linux、WSL、macOS 和 Windows。需要 Python 3.10 以上（只用標準函式
   （用 agent 視窗裡選的帳號），裡面放好一段準備好的請求，由你讀過、自己按送出。這個 agent 沒有工具：
   它要跑的每個指令都會附一個「執行」鈕，只有你按下時才在這台電腦上執行（而且只接受這台電腦自己的頁面：
   別的網站、或經由別的主機名稱送來的請求會被拒絕）；輸出會送回 agent，由它給下一步。
+
+## 從 YouTube 連結載入 beat
+
+「選音檔」旁邊的 YouTube 鈕會打開輸入框：貼上連結按 Enter（或「載入」），Esc 收起。伺服器把聲音抓下來，
+頁面就像選了檔案一樣接手：跟著歌一起存檔，影片標題裡有「90 BPM」就用它當速度，沒有的話會自動偵測。
+
+- **聲音**：直接用 YouTube 本來就提供的 m4a 音軌，不用轉檔。只抓一支影片（播放清單的連結只抓它指到的那支），
+  最長 15 分鐘，不抓直播，也只接受 youtube.com／youtu.be 的連結。檔名用影片標題。
+- **字幕變歌詞**：影片有字幕時，會用 `tools/yt_import.py` 的方式排到格子上（人工字幕優先於自動字幕，
+  有逐字時間就用；速度來自標題或說明，沒有就從聲音偵測；第一拍從聲音找）。還沒有歌詞的歌直接放進去；
+  已經有歌詞時會先問你（「只換 beat」或「取代歌詞」），按 Ctrl+Z 可以還原舊歌詞。段落標記和休息標記
+  指的是舊歌詞的拍子，會跟著舊歌詞一起清掉。測不出穩定的速度時只換 beat，頁面會說明原因。
+
+需要裝在專案的 `.venv` 裡：
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install yt-dlp              # 抓聲音
+.venv/bin/pip install librosa numpy       # 把字幕排到格子上（頁面上的 BPM「偵測」也用它）
+```
+
+字幕還需要 PATH 上有 `ffmpeg`。Windows 上程式在 `.venv\Scripts\pip` 這類位置；
+`winget install Gyan.FFmpeg` 會把 ffmpeg 加進使用者 PATH（裝完要開新視窗才生效）。
 
 ## 從 YouTube 匯入一首歌
 
